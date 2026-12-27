@@ -8,7 +8,71 @@ import openai
 import streamlit as st
 from dotenv import load_dotenv
 
-from analyzer import HEADINGS, LANG, analyze, inspect_video, sources
+from analyzer import HEADINGS, LANG, analyze, inspect_video, parse_report, sources
+
+# Optional local override. The built-in report works without a separate file.
+DEMO_PATH = Path(__file__).resolve().parent / "demo_bug" / "report.md"
+DEMO_REPORT = """## Bug Timestamp & Visual Summary
+
+Orbit Project Settings · Brave · 11.95-second recording
+
+- 00:05–00:06 — Project settings opens the “Access is private” dialog.
+- 00:06.98–00:07.35 — Close shrinks and returns to its normal size. The dialog stays open.
+- 00:08.64–00:09.43 — The button responds again without dismissing the dialog.
+- 00:10–00:11.95 — The dialog and blurred backdrop remain visible through the end of the clip.
+
+## Root Cause Analysis
+
+In demo_bug/index.html line 36, the #close click handler returns the method reference modal.close without calling it. Calling modal.close() dismisses the dialog.
+
+The button still shrinks because the CSS button:active rule on line 19 runs independently of the JavaScript handler.
+
+## Ready-to-Copy Patch / Diff
+
+```diff
+--- a/demo_bug/index.html
++++ b/demo_bug/index.html
+@@ -33,6 +33,6 @@
+ <script>
+   const modal = document.querySelector("dialog");
+   document.querySelector("#open").onclick = () => modal.showModal();
+-  document.querySelector("#close").onclick = () => modal.close;
++  document.querySelector("#close").onclick = () => modal.close();
+ </script>
+ </html>
+```
+
+## GitHub Issue Draft
+
+[Bug] Close fails to dismiss the Project Settings dialog
+
+Environment: Brave, Orbit demo
+Severity: Medium
+
+Steps to reproduce:
+1. Open demo_bug/index.html in Brave.
+2. Click Project settings.
+3. Click Close and release the button.
+
+Expected: The dialog closes, the blur disappears and the page becomes interactive again.
+
+Actual: Close animates, but the dialog stays open and blocks the page.
+
+Workaround: Press Escape.
+Suggested fix: Call modal.close() in the click handler on line 36.
+"""
+
+
+def load_demo_report():
+    report = DEMO_REPORT
+    if DEMO_PATH.is_file():
+        try:
+            report = DEMO_PATH.read_text(encoding="utf-8-sig").strip()
+            return report, parse_report(report)
+        except (OSError, ValueError):
+            st.warning("Could not read or parse demo_bug/report.md. Showing the built-in example.")
+    return DEMO_REPORT, parse_report(DEMO_REPORT)
+
 
 st.set_page_config(page_title="VideoBugFixer", page_icon=":material/bug_report:", layout="wide")
 load_dotenv(Path(__file__).with_name(".env"))
@@ -37,7 +101,7 @@ video {max-height:330px;background:#05070a}
 </svg><b>Video<span>Bug</span>Fixer</b><small>GPT-6.3 Astra &nbsp; / &nbsp; Native video</small></div>
 """)
 if not key:
-    st.warning("Add OPENAI_API_KEY to .env and restart Streamlit. Local previews are available.")
+    st.info("Demo mode · Load a saved report for free. For live analysis, set OPENAI_API_KEY in .env and restart Streamlit.")
 left, right = st.columns(2, gap="large")
 with left:
     st.html('<div class="tag">01 &nbsp; INPUT</div>')
@@ -71,9 +135,11 @@ with left:
                         height=min(280, 44 + 22 * len(body.splitlines())))
     run = st.button("Analyze Video & Generate Patch", type="primary", width="stretch",
                     icon=":material/auto_awesome:", disabled=not (key and mime and code))
-    st.caption("Analysis sends the clip, audio and code to OpenAI. Remove sensitive data first.")
+    if key:
+        st.caption("Analysis sends the clip, audio and code to OpenAI. Remove sensitive data first.")
 
 digest = hashlib.sha256(raw)
+digest.update(b"live" if key else b"demo")
 digest.update(json.dumps(code).encode())
 signature = digest.hexdigest()
 if st.session_state.get("signature") != signature:
@@ -83,7 +149,12 @@ if st.session_state.get("signature") != signature:
 with right, st.container(border=True):
     st.html('<div class="tag">02 &nbsp; OUTPUT</div>')
     st.subheader("Bug report")
-    if run:
+    if not key:
+        st.caption("This saved example covers the Orbit modal. Your uploads are only previewed.")
+        if st.button("Load Demo Report", type="primary", width="stretch",
+                     icon=":material/play_circle:"):
+            st.session_state.result = load_demo_report()
+    elif run:
         st.session_state.pop("result", None)
         try:
             with st.spinner("Inspecting the interaction and checking the source…", show_time=True):
@@ -111,10 +182,14 @@ with right, st.container(border=True):
         st.code(patch, language=language)
         st.markdown("**GitHub Issue Draft**")
         st.code(issue, language=None, wrap_lines=True)
-        st.download_button("Download Markdown", report, "bug-report.md", "text/markdown",
+        st.download_button("Download Markdown", report,
+                           "bug-report.md" if key else "demo-report.md", "text/markdown",
                            icon=":material/download:", on_click="ignore")
     elif not run:
-        st.caption("Add a recording and the code behind the interaction to get started.")
+        if key:
+            st.caption("Add a recording and the code behind the interaction to get started.")
+        else:
+            st.caption("Select Load Demo Report above. No uploads are required.")
         st.divider()
         for icon, label, hint in [
             ("schedule", "Visual timeline", "When the interaction breaks"),
