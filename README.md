@@ -4,9 +4,11 @@ Turn a short screen recording and the source code behind it into a timestamped U
 
 **[Read the sample report](demo_bug/report.md)** · [Inspect the buggy HTML](demo_bug/index.html) · [Run locally](#quick-start)
 
-direct link to the video / release -->
-[Watch the 21s demo walkthrough](demo_bug/demo_showcase.mp4)
+## 🎬 Demo
 
+[▶ Watch VideoBugFixer in action](demo_bug/demo_showcase.mp4)
+
+Try the built-in demo without an API key or API credits.
 ## What it does
 
 VideoBugFixer is a Python and Streamlit app. The left panel shows your recording and source code. The right panel displays four sections.
