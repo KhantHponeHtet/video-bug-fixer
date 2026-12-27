@@ -77,6 +77,8 @@ def load_demo_report():
 st.set_page_config(page_title="VideoBugFixer", page_icon=":material/bug_report:", layout="wide")
 load_dotenv(Path(__file__).with_name(".env"))
 key = os.getenv("OPENAI_API_KEY", "").strip()
+if key == "your_key_here":
+    key = ""
 st.html("""
 <style>
 .block-container {max-width:1280px;padding:2.2rem 4%}
