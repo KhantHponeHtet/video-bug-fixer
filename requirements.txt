@@ -1,0 +1,5 @@
+streamlit==1.69.0
+openai==3.76.1
+python-dotenv==1.2.2
+av==19.1.0
+socksio==1.0.0
