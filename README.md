@@ -1,4 +1,5 @@
 # VideoBugFixer
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Turn a short screen recording and the source code behind it into a timestamped UI bug report, a proposed patch, and a GitHub issue draft.
 
@@ -191,3 +192,11 @@ unset OPENAI_API_KEY
 | [.streamlit/config.toml](.streamlit/config.toml) | Dark theme |
 | [demo_bug/index.html](demo_bug/index.html) | Standalone example with a broken Close button |
 | [demo_bug/report.md](demo_bug/report.md) | Saved report for demo mode |
+
+## License
+
+VideoBugFixer is licensed under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+
+Third-party dependencies retain their respective licenses.
+The demonstration video is excluded from the software license.
